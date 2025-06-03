@@ -6,10 +6,12 @@ import (
 	"OBPkg/Middleware"
 	"OBPkg/Model"
 	"OBPkg/Utility"
+	"fmt"
+	"time"
+
 	"github.com/badoux/checkmail"
 	"github.com/gin-gonic/gin"
 	"github.com/lithammer/shortuuid"
-	"time"
 )
 
 type activateRequestModel struct {
@@ -94,6 +96,11 @@ func AuthRegister(c *gin.Context) error {
 		requestCheckModel.Email = requestModel.Email
 		db.Create(&requestCheckModel)
 	}
+
+	// Log registration request
+	details := Utility.FormatModelForLog(requestCheckModel)
+	Utility.LogAuditEvent("User Registration Requested", details, 0, Model.Privilege(-1)) // No user ID yet, privilege not applicable
+
 	Utility.MarshalResponse(c, 200, requestCheckModel)
 	return nil
 }
@@ -170,6 +177,13 @@ func AuthActivate(c *gin.Context) error {
 	}
 	db.Create(&uploaderCheckModel)
 	db.Delete(&requestCheckModel)
+
+	// Log successful activation
+	details := Utility.FormatModelForLog(uploaderCheckModel)
+	// Add relevant fields from requestCheckModel if needed, like the token used.
+	details = append(details, Utility.DiscordEmbedField{Name: "ActivationToken", Value: requestModel.Token, Inline: true})
+	Utility.LogAuditEvent("User Account Activated", details, uploaderCheckModel.ID, uploaderCheckModel.Privilege)
+
 	Utility.MarshalResponse(c, 200, uploaderCheckModel)
 	return nil
 }
@@ -193,6 +207,15 @@ func AuthEmailAffair(c *gin.Context) error {
 		modifyingModel.Password = Utility.BCryptCalculateHash(requestCheckModel.Email)
 		db.Save(&modifyingModel)
 		db.Delete(&requestCheckModel)
+
+		// Log password reset
+		details := []Utility.DiscordEmbedField{
+			{Name: "UserID", Value: fmt.Sprintf("%d", modifyingModel.ID), Inline: true},
+			{Name: "UserEmail", Value: modifyingModel.Email, Inline: true},
+			{Name: "Action", Value: "Password Reset via Email Link", Inline: false},
+		}
+		Utility.LogAuditEvent("User Action: Password Reset", details, modifyingModel.ID, modifyingModel.Privilege)
+
 		return Utility.SUCCESS
 	} else if requestCheckModel.Affair == Model.ChangeEmail {
 		var uploaderCheckModel Model.Uploader
@@ -207,9 +230,20 @@ func AuthEmailAffair(c *gin.Context) error {
 		if db.First(&modifyingModel, uint(uploaderID)).RecordNotFound() {
 			return Utility.ERR_DATA_NOT_FOUND
 		}
+		originalEmail := modifyingModel.Email // Log original email before change
 		modifyingModel.Email = requestCheckModel.Email
 		db.Save(&modifyingModel)
 		db.Delete(&requestCheckModel)
+
+		// Log email change
+		details := []Utility.DiscordEmbedField{
+			{Name: "UserID", Value: fmt.Sprintf("%d", modifyingModel.ID), Inline: true},
+			{Name: "OldEmail", Value: originalEmail, Inline: true},
+			{Name: "NewEmail", Value: modifyingModel.Email, Inline: true},
+			{Name: "Action", Value: "Email Change via Email Link", Inline: false},
+		}
+		Utility.LogAuditEvent("User Action: Email Changed", details, modifyingModel.ID, modifyingModel.Privilege)
+
 		return Utility.SUCCESS
 	}
 	return Utility.ERR_BAD_PARAMETER

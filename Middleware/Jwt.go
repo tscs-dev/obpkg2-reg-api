@@ -5,9 +5,10 @@ import (
 	"OBPkg/Database"
 	"OBPkg/Model"
 	"OBPkg/Utility"
+	"time"
+
 	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
-	"time"
 )
 
 type login struct {

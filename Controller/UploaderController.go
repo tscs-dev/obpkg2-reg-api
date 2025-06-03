@@ -5,8 +5,10 @@ import (
 	"OBPkg/Middleware"
 	"OBPkg/Model"
 	"OBPkg/Utility"
-	"github.com/gin-gonic/gin"
+	"fmt"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 func UploaderGet(c *gin.Context) error {
@@ -59,6 +61,17 @@ func UploaderPost(c *gin.Context) error {
 		return Utility.ERR_FORM_VALIDATE.WithData(err)
 	}
 	db.Save(&modifyingModel)
+
+	// Log uploader profile update
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(modifyingModel)
+		// Add a field to explicitly state which uploader's profile was changed, if not the acting user.
+		if requestUser.UID != modifyingModel.ID {
+			logFields = append(logFields, Utility.DiscordEmbedField{Name: "TargetUserID", Value: fmt.Sprintf("%d", modifyingModel.ID), Inline: true})
+			logFields = append(logFields, Utility.DiscordEmbedField{Name: "TargetUserEmail", Value: modifyingModel.Email, Inline: true})
+		}
+		Utility.LogAuditEvent("Uploader Profile Updated", logFields, requestUser.UID, requestUser.Privilege)
+	}
 
 	return UploaderGet(c)
 }

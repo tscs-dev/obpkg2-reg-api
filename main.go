@@ -4,6 +4,7 @@ import (
 	"OBPkg/Config"
 	"OBPkg/Router"
 	"flag"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/ymzuiku/hit"
@@ -16,6 +17,7 @@ func main() {
 	gin.SetMode(hit.If(Config.CurrentConfig.Gin.Debug, gin.DebugMode, gin.ReleaseMode).(string))
 
 	router := gin.Default()
+	router.SetTrustedProxies([]string{"127.0.0.1"})
 	corsConfig := cors.DefaultConfig()
 	if len(Config.CurrentConfig.Gin.AllowOrigin) == 0 ||
 		(len(Config.CurrentConfig.Gin.AllowOrigin) == 1 && Config.CurrentConfig.Gin.AllowOrigin[0] == "*") {

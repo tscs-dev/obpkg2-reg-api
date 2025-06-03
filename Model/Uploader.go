@@ -11,6 +11,21 @@ const (
 	SiteAdmin Privilege = 100
 )
 
+func (p Privilege) String() string {
+	switch p {
+	case Normal:
+		return "Normal"
+	case Validator:
+		return "Validator"
+	case Moderator:
+		return "Moderator"
+	case SiteAdmin:
+		return "SiteAdmin"
+	default:
+		return "Unknown"
+	}
+}
+
 type Uploader struct {
 	gorm.Model
 	Developer

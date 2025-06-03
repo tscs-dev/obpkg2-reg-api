@@ -7,9 +7,10 @@ import (
 	"OBPkg/Model"
 	"OBPkg/Utility"
 	"fmt"
-	"github.com/gin-gonic/gin"
 	"strconv"
 	"strings"
+
+	"github.com/gin-gonic/gin"
 )
 
 func fileGetFullList(c *gin.Context, platform Model.PlatformType, validated *bool) []Model.File {
@@ -154,13 +155,44 @@ func FilePost(c *gin.Context) error {
 	}
 	db.Save(&modifyingModel)
 
-	if originalModel.Validated != modifyingModel.Validated {
+	// Audit Log for File Update
+	wasRejected := originalModel.Validated == false && originalModel.RejectReason != ""
+	isResubmissionByNonModerator := false
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(modifyingModel)
+		logFields = append(logFields, Utility.DiscordEmbedField{Name: "OriginalValidated", Value: fmt.Sprintf("%t", originalModel.Validated), Inline: true})
+		logFields = append(logFields, Utility.DiscordEmbedField{Name: "OriginalRejectReason", Value: originalModel.RejectReason, Inline: true})
+		Utility.LogAuditEvent("File Updated", logFields, requestUser.UID, requestUser.Privilege)
+
+		// Moderator Notification for resubmitted rejected file by non-moderator
+		if requestUser.Privilege < Model.Moderator &&
+			Config.CurrentConfig.Platform.NeedValidation[modifyingModel.Platform.String()] &&
+			wasRejected &&
+			!modifyingModel.Validated && modifyingModel.RejectReason == "" { // Implicit resubmission
+			isResubmissionByNonModerator = true
+			modNotificationFields := []Utility.DiscordEmbedField{
+				{Name: "FileID", Value: fmt.Sprintf("%d", modifyingModel.ID), Inline: true},
+				{Name: "FileName", Value: fmt.Sprintf("Version: %s, Platform: %s", modifyingModel.Version, modifyingModel.Platform.String()), Inline: false},
+				{Name: "PackageID", Value: fmt.Sprintf("%d", originalModel.PackageID), Inline: true},
+				{Name: "Status", Value: "Resubmitted after rejection", Inline: false},
+				{Name: "UploaderID", Value: fmt.Sprintf("%d", originalModel.Package.UploaderID), Inline: true},
+			}
+			Utility.NotifyModerators("Rejected File Updated by User",
+				fmt.Sprintf("File ID: %d (Package ID: %d) which was previously rejected, has been updated by User ID: %d and needs re-validation.",
+					modifyingModel.ID, originalModel.PackageID, originalModel.Package.UploaderID),
+				modNotificationFields, 0xFFD700, // Gold for attention
+			)
+		}
+	}
+
+	// Existing email notification logic
+	if originalModel.Validated != modifyingModel.Validated && !isResubmissionByNonModerator { // Avoid double notification if already handled above
 		var containingPackage Model.Package
 		if !db.Preload("Uploader").First(&containingPackage, originalModel.PackageID).RecordNotFound() {
 			_ = Utility.EmailSendFileUpdate(containingPackage.Uploader.Email, modifyingModel.Validated,
 				modifyingModel.ID, containingPackage.ID, containingPackage.Name.Local, modifyingModel.RejectReason)
 		}
-	} else if !modifyingModel.Validated && len(originalModel.RejectReason) == 0 && len(modifyingModel.RejectReason) > 0 {
+	} else if !modifyingModel.Validated && len(originalModel.RejectReason) == 0 && len(modifyingModel.RejectReason) > 0 && !isResubmissionByNonModerator { // Moderator rejected
 		var containingPackage Model.Package
 		if !db.Preload("Uploader").First(&containingPackage, originalModel.PackageID).RecordNotFound() {
 			_ = Utility.EmailSendFileUpdate(containingPackage.Uploader.Email, modifyingModel.Validated,
@@ -201,6 +233,36 @@ func FilePut(c *gin.Context) error {
 	}
 	db.Create(&creatingModel)
 
+	// Audit Log for File Creation
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(creatingModel)
+		logFields = append(logFields, Utility.DiscordEmbedField{Name: "ParentPackageID", Value: fmt.Sprintf("%d", parentPackageModel.ID), Inline: true})
+		logFields = append(logFields, Utility.DiscordEmbedField{Name: "ParentPackageName", Value: parentPackageModel.Name.Local, Inline: true})
+		Utility.LogAuditEvent("File Created", logFields, requestUser.UID, requestUser.Privilege)
+
+		// Moderator Notification for New File
+		modNotificationFields := []Utility.DiscordEmbedField{
+			{Name: "FileID", Value: fmt.Sprintf("%d", creatingModel.ID), Inline: true},
+			{Name: "FileName", Value: fmt.Sprintf("Version: %s, Platform: %s", creatingModel.Version, creatingModel.Platform.String()), Inline: false},
+			{Name: "PackageID", Value: fmt.Sprintf("%d", parentPackageModel.ID), Inline: true},
+			{Name: "PackageName", Value: parentPackageModel.Name.Local, Inline: true},
+			{Name: "UploaderID", Value: fmt.Sprintf("%d", parentPackageModel.UploaderID), Inline: true},
+		}
+		if Config.CurrentConfig.Platform.NeedValidation[creatingModel.Platform.String()] {
+			Utility.NotifyModerators("New File Needs Validation",
+				fmt.Sprintf("A new file (ID: %d) has been uploaded by User ID: %d for package '%s' (ID: %d) and requires validation.",
+					creatingModel.ID, parentPackageModel.UploaderID, parentPackageModel.Name.Local, parentPackageModel.ID),
+				modNotificationFields, 0x00FF00, // Green
+			)
+		} else {
+			Utility.NotifyModerators("New File Uploaded",
+				fmt.Sprintf("A new file (ID: %d) has been uploaded by User ID: %d for package '%s' (ID: %d). This platform does not require validation.",
+					creatingModel.ID, parentPackageModel.UploaderID, parentPackageModel.Name.Local, parentPackageModel.ID),
+				modNotificationFields, 0x1E90FF, // DodgerBlue
+			)
+		}
+	}
+
 	// See PackagePut
 	//db.First(&creatingModel, creatingModel.ID)
 	Utility.MarshalResponse(c, 201, creatingModel)
@@ -222,6 +284,20 @@ func FileDelete(c *gin.Context) error {
 	if requestUser.Privilege < Model.Moderator && removingModel.Package.UploaderID != requestUser.UID {
 		return Utility.ERR_LOW_PRIV
 	}
+
+	// Log file deletion - log details of removingModel *before* deletion
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(removingModel)
+		// Add parent package info for context
+		if removingModel.Package != nil { // removingModel.Package should be preloaded
+			logFields = append(logFields, Utility.DiscordEmbedField{Name: "ParentPackageID", Value: fmt.Sprintf("%d", removingModel.PackageID), Inline: true})
+			logFields = append(logFields, Utility.DiscordEmbedField{Name: "ParentPackageName", Value: removingModel.Package.Name.Local, Inline: true})
+		} else {
+			logFields = append(logFields, Utility.DiscordEmbedField{Name: "ParentPackageID", Value: fmt.Sprintf("%d", removingModel.PackageID), Inline: true})
+		}
+		Utility.LogAuditEvent("File Deleted", logFields, requestUser.UID, requestUser.Privilege)
+	}
+
 	db.Delete(&removingModel)
 
 	return Utility.SUCCESS_NO_BODY

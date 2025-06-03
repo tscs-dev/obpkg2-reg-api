@@ -2,9 +2,9 @@ package Model
 
 import (
 	"OBPkg/Config"
-	"OBPkg/Utility"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 )
 
 type PlatformType int
@@ -25,7 +25,7 @@ func (pt PlatformType) MarshalJSON() ([]byte, error) {
 func (pt *PlatformType) UnmarshalJSON(data []byte) error {
 	var str string
 	if json.Unmarshal(data, &str) != nil {
-		return Utility.ERR_BAD_PARAMETER.WithData("Unmarshal, PlatformType")
+		return fmt.Errorf("PlatformType UnmarshalJSON: failed to unmarshal string")
 	}
 	if str == "+" {
 		*pt = PlatformType(-1)
@@ -33,7 +33,7 @@ func (pt *PlatformType) UnmarshalJSON(data []byte) error {
 	}
 	ptInt, ok := Config.CurrentConfig.Platform.DatabaseMap[str]
 	if !ok {
-		return Utility.ERR_BAD_PARAMETER.WithData("PlatformType not in DatabaseMap")
+		return fmt.Errorf("PlatformType UnmarshalJSON: '%s' not in DatabaseMap", str)
 	}
 	*pt = PlatformType(ptInt)
 	return nil
@@ -44,7 +44,7 @@ func (pt PlatformType) MarshalXML(e *xml.Encoder, start xml.StartElement) (err e
 func (pt *PlatformType) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var s string
 	if err := d.DecodeElement(&s, &start); err != nil {
-		return Utility.ERR_BAD_PARAMETER.WithData("Unmarshal, PlatformType")
+		return fmt.Errorf("PlatformType UnmarshalXML: failed to decode element: %w", err)
 	}
 	if s == "+" {
 		*pt = PlatformType(-1)
@@ -52,7 +52,7 @@ func (pt *PlatformType) UnmarshalXML(d *xml.Decoder, start xml.StartElement) err
 	}
 	ptInt, ok := Config.CurrentConfig.Platform.DatabaseMap[s]
 	if !ok {
-		return Utility.ERR_BAD_PARAMETER.WithData("PlatformType not in DatabaseMap")
+		return fmt.Errorf("PlatformType UnmarshalXML: '%s' not in DatabaseMap", s)
 	}
 	*pt = PlatformType(ptInt)
 	return nil
@@ -73,11 +73,11 @@ func (st ServiceType) MarshalJSON() ([]byte, error) {
 func (st *ServiceType) UnmarshalJSON(data []byte) error {
 	var str string
 	if err := json.Unmarshal(data, &str); err != nil {
-		return Utility.ERR_BAD_PARAMETER.WithData("Unmarshal, ServiceType")
+		return fmt.Errorf("ServiceType UnmarshalJSON: failed to unmarshal string: %w", err)
 	}
 	ptInt, ok := Config.CurrentConfig.FileService.DatabaseMap[str]
 	if !ok {
-		return Utility.ERR_BAD_PARAMETER.WithData("ServiceType not in DatabaseMap")
+		return fmt.Errorf("ServiceType UnmarshalJSON: '%s' not in DatabaseMap", str)
 	}
 	*st = ServiceType(ptInt)
 	return nil
@@ -88,11 +88,11 @@ func (st ServiceType) MarshalXML(e *xml.Encoder, start xml.StartElement) (err er
 func (st *ServiceType) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var s string
 	if err := d.DecodeElement(&s, &start); err != nil {
-		return Utility.ERR_BAD_PARAMETER.WithData("Unmarshal, ServiceType")
+		return fmt.Errorf("ServiceType UnmarshalXML: failed to decode element: %w", err)
 	}
 	stInt, ok := Config.CurrentConfig.FileService.DatabaseMap[s]
 	if !ok {
-		return Utility.ERR_BAD_PARAMETER.WithData("ServiceType not in DatabaseMap")
+		return fmt.Errorf("ServiceType UnmarshalXML: '%s' not in DatabaseMap", s)
 	}
 	*st = ServiceType(stInt)
 	return nil

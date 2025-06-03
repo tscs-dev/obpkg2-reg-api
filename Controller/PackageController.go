@@ -7,10 +7,11 @@ import (
 	"OBPkg/Model"
 	"OBPkg/Utility"
 	"fmt"
-	"github.com/gin-gonic/gin"
-	"github.com/jinzhu/gorm"
 	"strconv"
 	"strings"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jinzhu/gorm"
 )
 
 func packageGetFullList(platform Model.PlatformType, keyword string) []Model.Package {
@@ -177,6 +178,12 @@ func PackagePost(c *gin.Context) error {
 	}
 	db.Save(&modifyingModel)
 
+	// Log package update
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(modifyingModel)
+		Utility.LogAuditEvent("Package Updated", logFields, requestUser.UID, requestUser.Privilege)
+	}
+
 	return PackageGet(c)
 }
 
@@ -206,6 +213,12 @@ func PackagePut(c *gin.Context) error {
 	}
 	db.Create(&creatingModel)
 
+	// Log package creation
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(creatingModel)
+		Utility.LogAuditEvent("Package Created", logFields, requestUser.UID, requestUser.Privilege)
+	}
+
 	// This seems to cause null pointer dereference, I guess maybe there's some kind of cache
 	//db.Preload("Uploader").Preload("Files").First(&creatingModel, creatingModel.ID)
 	//if *creatingModel.Author == Model.NULL_DEVELOPER {
@@ -230,6 +243,13 @@ func PackageDelete(c *gin.Context) error {
 	if requestUser.Privilege < Model.Moderator && removingModel.UploaderID != requestUser.UID {
 		return Utility.ERR_LOW_PRIV
 	}
+
+	// Log package deletion - log details of removingModel *before* deletion
+	if requestUser, ok := c.MustGet("user").(*Middleware.JWTUser); ok {
+		logFields := Utility.FormatModelForLog(removingModel)
+		Utility.LogAuditEvent("Package Deleted", logFields, requestUser.UID, requestUser.Privilege)
+	}
+
 	db.Delete(&removingModel)
 
 	return Utility.SUCCESS_NO_BODY

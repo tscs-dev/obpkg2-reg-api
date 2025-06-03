@@ -9,13 +9,15 @@ import (
 )
 
 type ApiConfig struct {
-	Gin           GinConfig
-	MySql         DatabaseConfig
-	JWT           JWTConfig
-	SMTP          SMTPConfig
-	GeoIPDatabase string `json:"geoip_database"`
-	Platform      PlatformConfig
-	FileService   FileServiceConfig `json:"file_service"`
+	Gin                 GinConfig
+	MySql               DatabaseConfig
+	JWT                 JWTConfig
+	SMTP                SMTPConfig
+	GeoIPDatabase       string `json:"geoip_database"`
+	Platform            PlatformConfig
+	FileService         FileServiceConfig `json:"file_service"`
+	DiscordAuditWebhook string            `json:"discord_audit_webhook"`
+	DiscordModWebhook   string            `json:"discord_mod_webhook"`
 }
 type GinConfig struct {
 	Debug       bool

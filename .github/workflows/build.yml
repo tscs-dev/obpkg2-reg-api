@@ -13,7 +13,7 @@ jobs:
         # For pull requests, this automatically checks out the merge commit
 
       - name: Set up Go
-        uses: actions/setup-go@v5.0.0
+        uses: actions/setup-go@v5.5.0
         with:
           go-version: '1.24' # From your go.mod file
 
