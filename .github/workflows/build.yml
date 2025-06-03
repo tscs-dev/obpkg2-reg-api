@@ -18,7 +18,7 @@ jobs:
           go-version: '1.24' # From your go.mod file
 
       - name: Build
-        run: go build -v -o obpkg .
+        run: CGO_ENABLED=0 go build -v -o obpkg .
 
       - name: Test
         run: go test -v ./...

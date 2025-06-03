@@ -10,7 +10,7 @@ on:
       git_ref:
         description: 'Git Ref (branch, tag, or commit SHA) to build and deploy'
         required: true
-        default: 'main' # Or your latest release tag if preferred as default
+        default: 'master' # Or your latest release tag if preferred as default
 
 jobs:
   build-and-deploy:
@@ -31,7 +31,7 @@ jobs:
           go-version: '1.24' # From your go.mod file
 
       - name: Build
-        run: go build -v -o obpkg .
+        run: CGO_ENABLED=0 go build -v -o obpkg .
 
       - name: Test
         run: go test -v ./...
