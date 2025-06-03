@@ -3,7 +3,11 @@ package main
 import (
 	"OBPkg/Config"
 	"OBPkg/Router"
+	"OBPkg/Utility"
 	"flag"
+	"fmt"
+
+	"OBPkg/Model"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -30,13 +34,41 @@ func main() {
 	corsConfig.ExposeHeaders = []string{"Accept-Ranges", "Content-Range"}
 	router.Use(cors.New(corsConfig))
 	Router.SetRoutes(router)
+
+	var gormMode string
+	if Config.CurrentConfig.MySql.Debug {
+		gormMode = "Debug"
+	} else {
+		gormMode = "Release"
+	}
+
+	// Send startup notification to Discord
+	startupDetails := []Utility.DiscordEmbedField{
+		{Name: "Status", Value: "Application Started Successfully", Inline: false},
+		{Name: "Listening On", Value: Config.CurrentConfig.Gin.Address, Inline: true},
+		{Name: "Gin Mode", Value: gin.Mode(), Inline: true},
+		{Name: "Gorm Mode", Value: gormMode, Inline: true},
+	}
+	// UserID 0 and Privilege -1 can signify a system event
+	Utility.LogAuditEvent("OBPkg Application Startup", startupDetails, 0, Model.Privilege(-1))
+
 	var err error
 	if Config.CurrentConfig.Gin.TLS {
+		fmt.Printf("Server starting with TLS on %s\n", Config.CurrentConfig.Gin.Address)
 		err = router.RunTLS(Config.CurrentConfig.Gin.Address, Config.CurrentConfig.Gin.CertFile, Config.CurrentConfig.Gin.KeyFile)
 	} else {
+		fmt.Printf("Server starting without TLS on %s\n", Config.CurrentConfig.Gin.Address)
 		err = router.Run(Config.CurrentConfig.Gin.Address)
 	}
 	if err != nil {
+		failureDetails := []Utility.DiscordEmbedField{
+			{Name: "Status", Value: "Application Failed to Start!", Inline: false},
+			{Name: "Error", Value: err.Error(), Inline: false},
+			{Name: "Listening On", Value: Config.CurrentConfig.Gin.Address, Inline: true},
+			{Name: "TLS Attempted", Value: fmt.Sprintf("%t", Config.CurrentConfig.Gin.TLS), Inline: true},
+			{Name: "Gorm Mode", Value: gormMode, Inline: true},
+		}
+		Utility.LogAuditEvent("OBPkg Application CRITICAL FAILURE", failureDetails, 0, Model.Privilege(-1))
 		panic(err)
 	}
 }
