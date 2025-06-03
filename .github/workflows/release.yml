@@ -1,0 +1,84 @@
+name: Deploy OBPkg
+
+on:
+  push:
+    tags:
+      - v*
+
+  workflow_dispatch:   # Allows manual triggering from the Actions tab
+    inputs:
+      git_ref:
+        description: 'Git Ref (branch, tag, or commit SHA) to build and deploy'
+        required: true
+        default: 'main' # Or your latest release tag if preferred as default
+
+jobs:
+  build-and-deploy:
+    name: Build and Deploy to Production
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout specific code version
+        uses: actions/checkout@v4.1.1
+        with:
+          # For 'release' events, github.ref is the tag (e.g., refs/tags/v1.0.0)
+          # For 'workflow_dispatch', use the user input
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.git_ref || github.ref }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5.0.0
+        with:
+          go-version: '1.24' # From your go.mod file
+
+      - name: Build
+        run: go build -v -o obpkg .
+
+      - name: Test
+        run: go test -v ./...
+
+      - name: Set execute permissions for binary
+        run: chmod +x obpkg
+
+      - name: Install lftp for SFTP
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Upload binary to server via SFTP (using lftp)
+        env:
+          PROD_SERVER_HOST: ${{ secrets.PROD_SERVER_HOST }}
+          PROD_SERVER_USERNAME: ${{ secrets.PROD_SERVER_USERNAME }}
+          PROD_SERVER_SSH_PORT: ${{ secrets.PROD_SERVER_SSH_PORT || 22 }}
+        run: |
+          echo "Preparing to upload obpkg to $PROD_SERVER_USERNAME@$PROD_SERVER_HOST:/tmp via SFTP on port $PROD_SERVER_SSH_PORT..."
+          mkdir -p ~/.ssh # Ensure .ssh directory exists
+          echo "${{ secrets.PROD_SERVER_SSH_KEY }}" > ~/.ssh/id_rsa_temp
+          chmod 600 ~/.ssh/id_rsa_temp
+          
+          lftp -e "set sftp:connect-program \"ssh -a -x -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa_temp -p $PROD_SERVER_SSH_PORT\"; put -O /tmp obpkg; bye" -u "$PROD_SERVER_USERNAME"," " sftp://$PROD_SERVER_HOST
+          
+          # Clean up temporary key
+          rm -f ~/.ssh/id_rsa_temp
+          echo "Upload complete."
+
+      - name: Deploy commands via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_SERVER_HOST }}
+          username: ${{ secrets.PROD_SERVER_USERNAME }}
+          key: ${{ secrets.PROD_SERVER_SSH_KEY }}
+          port: ${{ secrets.PROD_SERVER_SSH_PORT || 22 }}
+          script: |
+            echo "Stopping obpkg service..."
+            sudo systemctl stop obpkg
+            
+            echo "Moving new binary from /tmp/obpkg to /usr/local/bin/obpkg..."
+            sudo mv /tmp/obpkg /usr/local/bin/obpkg
+            
+            echo "Setting ownership and permissions for /usr/local/bin/obpkg..."
+            sudo chown root:root /usr/local/bin/obpkg
+            sudo chmod 755 /usr/local/bin/obpkg # rwxr-xr-x
+            
+            echo "Starting obpkg service..."
+            sudo systemctl start obpkg
+            
+            echo "Deployment complete. Verifying service status..."
+            sudo systemctl status obpkg --no-pager 
