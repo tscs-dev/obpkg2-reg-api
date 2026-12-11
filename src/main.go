@@ -18,6 +18,7 @@ func main() {
 	cfgFile := flag.String("c", "./obpkg.json", "Config file used by the server")
 	flag.Parse()
 	Config.InitConfig(*cfgFile)
+	Utility.InitDescriptionTemplateCache(Config.CurrentConfig.TemplateDir)
 	gin.SetMode(hit.If(Config.CurrentConfig.Gin.Debug, gin.DebugMode, gin.ReleaseMode).(string))
 
 	router := gin.Default()

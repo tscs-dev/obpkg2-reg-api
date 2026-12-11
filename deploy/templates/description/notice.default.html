@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    img { max-width: 100%; max-height: 16em; position: relative; overflow: hidden; }
+  </style>
+  <script>
+    window.addEventListener('load', function () {
+      var imgs = document.getElementsByTagName("img");
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        if (!img.getAttribute("bcsNoPopup") && !img.getAttribute("onClick")) {
+          img.setAttribute("onClick", 'javascript:window.bcs && bcs.popupZoomWeb("' + img.src + '")');
+        }
+      }
+    });
+  </script>
+</head>
+<body>
+<div style="border: 1px solid lightgray; padding: 0 0.5em">
+  <p>Tap the button below to download. The route will be installed automatically.</p>
+</div>

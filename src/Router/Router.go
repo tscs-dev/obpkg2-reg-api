@@ -4,6 +4,8 @@ import (
 	"OBPkg/Controller"
 	"OBPkg/Middleware"
 	"OBPkg/Utility"
+
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
 
@@ -26,28 +28,41 @@ func SetRoutes(router *gin.Engine) {
 	router.NoRoute(NoRouteHandler)
 	router.NoMethod(NoMethodHandler)
 
-	router.POST("/auth/login", Middleware.GetAuthMiddleware().LoginHandler)
-	router.GET("/auth/refresh_token", Middleware.GetAuthMiddleware().RefreshHandler)
-	router.POST("/auth/register", Utility.Wrapper(Controller.AuthRegister))
-	router.POST("/auth/check_token", Utility.Wrapper(Controller.AuthCheckToken))
-	router.POST("/auth/activate", Utility.Wrapper(Controller.AuthActivate))
-	router.GET("/auth/activate/:token", Utility.Wrapper(Controller.AuthEmailAffair))
-	router.POST("/auth/change_password", authMiddleware, banCheck, Utility.Wrapper(Controller.AuthChangePassword))
+	// --- v1: existing management API ---
+	v1 := router.Group("/v1")
+	{
+		v1.POST("/auth/login", Middleware.GetAuthMiddleware().LoginHandler)
+		v1.GET("/auth/refresh_token", Middleware.GetAuthMiddleware().RefreshHandler)
+		v1.POST("/auth/register", Utility.Wrapper(Controller.AuthRegister))
+		v1.POST("/auth/check_token", Utility.Wrapper(Controller.AuthCheckToken))
+		v1.POST("/auth/activate", Utility.Wrapper(Controller.AuthActivate))
+		v1.GET("/auth/activate/:token", Utility.Wrapper(Controller.AuthEmailAffair))
+		v1.POST("/auth/change_password", authMiddleware, banCheck, Utility.Wrapper(Controller.AuthChangePassword))
 
-	router.HEAD("/packages", Utility.Wrapper(Controller.PackageHead))
-	router.GET("/packages", Utility.Wrapper(Controller.PackageList))
-	router.GET("/packages/:id", optionalMiddleware, Utility.Wrapper(Controller.PackageGet))
-	router.PUT("/packages", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePut))
-	router.POST("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePost))
-	router.DELETE("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackageDelete))
+		v1.HEAD("/packages", Utility.Wrapper(Controller.PackageHead))
+		v1.GET("/packages", Utility.Wrapper(Controller.PackageList))
+		v1.GET("/packages/:id", optionalMiddleware, Utility.Wrapper(Controller.PackageGet))
+		v1.PUT("/packages", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePut))
+		v1.POST("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePost))
+		v1.DELETE("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackageDelete))
 
-	router.HEAD("/files", Utility.Wrapper(Controller.FileHead))
-	router.GET("/files", optionalMiddleware, Utility.Wrapper(Controller.FileList))
-	router.GET("/files/:id", authMiddleware, Utility.Wrapper(Controller.FileGet))
-	router.PUT("/files", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePut))
-	router.POST("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePost))
-	router.DELETE("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FileDelete))
+		v1.HEAD("/files", Utility.Wrapper(Controller.FileHead))
+		v1.GET("/files", optionalMiddleware, Utility.Wrapper(Controller.FileList))
+		v1.GET("/files/:id", authMiddleware, Utility.Wrapper(Controller.FileGet))
+		v1.PUT("/files", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePut))
+		v1.POST("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePost))
+		v1.DELETE("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FileDelete))
 
-	router.GET("/uploaders/:id", Utility.Wrapper(Controller.UploaderGet))
-	router.POST("/uploaders/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.UploaderPost))
+		v1.GET("/uploaders/:id", Utility.Wrapper(Controller.UploaderGet))
+		v1.POST("/uploaders/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.UploaderPost))
+	}
+
+	// --- v2: mobile read-only API ---
+	v2Mobile := router.Group("/v2/mobile")
+	v2Mobile.Use(gzip.Gzip(gzip.DefaultCompression))
+	{
+		v2Mobile.GET("/catalog", Utility.Wrapper(Controller.MobileCatalog))
+		v2Mobile.GET("/packages/:identifier", Utility.Wrapper(Controller.MobilePackageDetail))
+		v2Mobile.GET("/description", Utility.Wrapper(Controller.MobileDescription))
+	}
 }

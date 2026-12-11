@@ -1,0 +1,51 @@
+{
+  "gin": {
+    "debug": true,
+    "address": ":8080",
+    "tls": false,
+    "cert_file": "",
+    "key_file": "",
+    "allow_origin": ["*"]
+  },
+  "mysql": {
+    "debug": false,
+    "host": "127.0.0.1:3306",
+    "database": "obpkg",
+    "username": "obpkg",
+    "password": ""
+  },
+  "jwt": {
+    "secret_key": "CHANGE_ME",
+    "timeout": "72h",
+    "max_refresh": "168h"
+  },
+  "smtp": {
+    "host": "smtp.example.com:465",
+    "sender": "noreply@example.com",
+    "username": "",
+    "password": "",
+    "token_duration": "24h"
+  },
+  "platform": {
+    "database_map": {
+      "hmmsim": 3,
+      "hmmsimlegacy": 5
+    },
+    "need_validation": {
+      "hmmsim": true,
+      "hmmsimlegacy": true
+    }
+  },
+  "file_service": {
+    "database_map": {
+      "bcssrc": 100
+    },
+    "url_map": {
+      "bcssrc": "https://storage.zbx1425.cn/dl-dispatch/{EMAIL_DOT}{URL_PARAM}"
+    }
+  },
+  "template_dir": "./templates/description",
+  "mobile_platforms": ["hmmsim", "hmmsimlegacy"],
+  "discord_audit_webhook": "",
+  "discord_mod_webhook": ""
+}

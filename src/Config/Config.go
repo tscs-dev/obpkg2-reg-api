@@ -18,6 +18,8 @@ type ApiConfig struct {
 	FileService         FileServiceConfig `json:"file_service"`
 	DiscordAuditWebhook string            `json:"discord_audit_webhook"`
 	DiscordModWebhook   string            `json:"discord_mod_webhook"`
+	TemplateDir         string            `json:"template_dir"`
+	MobilePlatforms     []string          `json:"mobile_platforms"`
 }
 type GinConfig struct {
 	Debug       bool
