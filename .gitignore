@@ -4,3 +4,4 @@ OBPkg.exe
 obpkg.json
 /*.mmdb
 /*.bat
+build/

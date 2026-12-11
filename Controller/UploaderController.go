@@ -90,7 +90,7 @@ func uploaderValidate(newModel *Model.Uploader) string {
 	//	return "Username"
 	//}
 	switch newModel.Privilege {
-	case Model.Normal, Model.Validator, Model.Moderator, Model.SiteAdmin:
+	case Model.Banned, Model.Normal, Model.Validator, Model.Moderator, Model.SiteAdmin:
 		break
 	default:
 		return "Privilege"

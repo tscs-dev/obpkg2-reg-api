@@ -27,6 +27,7 @@ var (
 	ERR_EMAIL_TMR_EARLY = &Error{Code: 429, ErrorCode: 213, Msg: "Cannot Send next Email before this Time:"}
 	ERR_EMAIL_TMR_LATE  = &Error{Code: 401, ErrorCode: 214, Msg: "The Token has already Expired"}
 	ERR_LOW_PRIV        = &Error{Code: 403, ErrorCode: 221, Msg: "Manipulating Resources of Others is not Allowed"}
+	ERR_BANNED          = &Error{Code: 403, ErrorCode: 222, Msg: "Your account has been suspended"}
 )
 
 func (e *Error) Error() string {

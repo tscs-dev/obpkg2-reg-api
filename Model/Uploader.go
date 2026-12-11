@@ -5,6 +5,7 @@ import "github.com/jinzhu/gorm"
 type Privilege int
 
 const (
+	Banned    Privilege = -1
 	Normal    Privilege = 0
 	Validator Privilege = 10
 	Moderator Privilege = 50
@@ -13,6 +14,8 @@ const (
 
 func (p Privilege) String() string {
 	switch p {
+	case Banned:
+		return "Banned"
 	case Normal:
 		return "Normal"
 	case Validator:

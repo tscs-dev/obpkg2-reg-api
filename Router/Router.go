@@ -17,6 +17,7 @@ func NoMethodHandler(c *gin.Context) {
 
 func SetRoutes(router *gin.Engine) {
 	var authMiddleware = Middleware.GetAuthMiddleware().MiddlewareFunc()
+	var banCheck = Middleware.BanCheckMiddleware()
 	var optionalMiddleware = func(c *gin.Context) {
 		if header := c.Request.Header.Get("Authorization"); header != "" {
 			authMiddleware(c)
@@ -31,22 +32,22 @@ func SetRoutes(router *gin.Engine) {
 	router.POST("/auth/check_token", Utility.Wrapper(Controller.AuthCheckToken))
 	router.POST("/auth/activate", Utility.Wrapper(Controller.AuthActivate))
 	router.GET("/auth/activate/:token", Utility.Wrapper(Controller.AuthEmailAffair))
-	router.POST("/auth/change_password", authMiddleware, Utility.Wrapper(Controller.AuthChangePassword))
+	router.POST("/auth/change_password", authMiddleware, banCheck, Utility.Wrapper(Controller.AuthChangePassword))
 
 	router.HEAD("/packages", Utility.Wrapper(Controller.PackageHead))
 	router.GET("/packages", Utility.Wrapper(Controller.PackageList))
 	router.GET("/packages/:id", optionalMiddleware, Utility.Wrapper(Controller.PackageGet))
-	router.PUT("/packages", authMiddleware, Utility.Wrapper(Controller.PackagePut))
-	router.POST("/packages/:id", authMiddleware, Utility.Wrapper(Controller.PackagePost))
-	router.DELETE("/packages/:id", authMiddleware, Utility.Wrapper(Controller.PackageDelete))
+	router.PUT("/packages", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePut))
+	router.POST("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackagePost))
+	router.DELETE("/packages/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.PackageDelete))
 
 	router.HEAD("/files", Utility.Wrapper(Controller.FileHead))
 	router.GET("/files", optionalMiddleware, Utility.Wrapper(Controller.FileList))
 	router.GET("/files/:id", authMiddleware, Utility.Wrapper(Controller.FileGet))
-	router.PUT("/files", authMiddleware, Utility.Wrapper(Controller.FilePut))
-	router.POST("/files/:id", authMiddleware, Utility.Wrapper(Controller.FilePost))
-	router.DELETE("/files/:id", authMiddleware, Utility.Wrapper(Controller.FileDelete))
+	router.PUT("/files", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePut))
+	router.POST("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FilePost))
+	router.DELETE("/files/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.FileDelete))
 
 	router.GET("/uploaders/:id", Utility.Wrapper(Controller.UploaderGet))
-	router.POST("/uploaders/:id", authMiddleware, Utility.Wrapper(Controller.UploaderPost))
+	router.POST("/uploaders/:id", authMiddleware, banCheck, Utility.Wrapper(Controller.UploaderPost))
 }
