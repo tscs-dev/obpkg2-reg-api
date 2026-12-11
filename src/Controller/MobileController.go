@@ -164,6 +164,8 @@ func MobilePackageDetail(c *gin.Context) error {
 		}
 		if f.URLParam == "/" {
 			fd.NoFile = true
+			// TODO remove this hardcode string
+			pkg.Homepage = "https://storage.zbx1425.cn/dl-dispatch/withdrawn.html"
 		} else {
 			fd.FileUrl = mobileComputeFetchURL(f)
 		}
