@@ -18,10 +18,12 @@ jobs:
           go-version: '1.24' # From your go.mod file
 
       - name: Build
-        run: CGO_ENABLED=0 go build -v -o obpkg .
+        run: CGO_ENABLED=0 go build -v -o ../obpkg .
+        working-directory: src
 
       - name: Test
         run: go test -v ./...
+        working-directory: src
         # This will run all tests in your project. 
 
       - name: Archive build artifact (for inspection)
