@@ -4,8 +4,15 @@ package Model
 
 type CatalogResponse struct {
 	ProtocolVersion string            `json:"protocolVersion"`
+	ClientRules     []ClientRuleDTO   `json:"clientRules"`
 	Uploaders       []CatalogUploader `json:"uploaders"`
 	Packages        []CatalogPackage  `json:"packages"`
+}
+
+type ClientRuleDTO struct {
+	UUIDs    []string `json:"uuids"`
+	Throttle int      `json:"throttle"`
+	Notice   string   `json:"notice,omitempty"`
 }
 
 type CatalogUploader struct {
@@ -43,6 +50,7 @@ type PackageDetailResponse struct {
 	Homepage            string       `json:"homepage,omitempty"`
 	AutoOpen            bool         `json:"autoOpen,omitempty"`
 	DisallowSwitchTrain bool         `json:"disallowSwitchTrain,omitempty"`
+	OriginEmail         string       `json:"originEmail,omitempty"`
 	Files               []FileDetail `json:"files"`
 }
 

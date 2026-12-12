@@ -28,8 +28,9 @@ func SetRoutes(router *gin.Engine) {
 	router.NoRoute(NoRouteHandler)
 	router.NoMethod(NoMethodHandler)
 
-	// --- v1: existing management API ---
+	// --- v1: existing management API (with request logging) ---
 	v1 := router.Group("/v1")
+	v1.Use(gin.Logger())
 	{
 		v1.POST("/auth/login", Middleware.GetAuthMiddleware().LoginHandler)
 		v1.GET("/auth/refresh_token", Middleware.GetAuthMiddleware().RefreshHandler)

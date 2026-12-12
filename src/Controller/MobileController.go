@@ -14,15 +14,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const mobileProtocolVersion = "2.0"
+const mobileProtocolVersion = "2.1"
 
 // MobileCatalog handles GET /v2/mobile/catalog
 func MobileCatalog(c *gin.Context) error {
 	db := Database.GetDB()
 	platformIDs := parsePlatformIDs(c)
 
+	clientRules := buildClientRuleDTOs()
+
 	emptyResponse := Model.CatalogResponse{
 		ProtocolVersion: mobileProtocolVersion,
+		ClientRules:     clientRules,
 		Uploaders:       []Model.CatalogUploader{},
 		Packages:        []Model.CatalogPackage{},
 	}
@@ -132,6 +135,7 @@ func MobileCatalog(c *gin.Context) error {
 
 	return respondCatalogJSON(c, Model.CatalogResponse{
 		ProtocolVersion: mobileProtocolVersion,
+		ClientRules:     clientRules,
 		Uploaders:       catalogUploaders,
 		Packages:        catalogPackages,
 	})
@@ -172,12 +176,16 @@ func MobilePackageDetail(c *gin.Context) error {
 		fileDetails = append(fileDetails, fd)
 	}
 
-	c.JSON(200, Model.PackageDetailResponse{
+	resp := Model.PackageDetailResponse{
 		Identifier: pkg.Identifier,
 		Homepage:   pkg.Homepage,
 		AutoOpen:   pkg.ForcePopup,
 		Files:      fileDetails,
-	})
+	}
+	if pkg.Author != nil && pkg.Author.Email != "" {
+		resp.OriginEmail = pkg.Author.Email
+	}
+	c.JSON(200, resp)
 	return nil
 }
 
@@ -315,6 +323,19 @@ func mobileComputeFetchURL(f *Model.File) string {
 	tpl = strings.Replace(tpl, "{AUTH_PARAM}", f.AuthParam, -1)
 	tpl = strings.Replace(tpl, "{EMAIL_DOT}", strings.Replace(f.AuthParam, "@", ".", -1), -1)
 	return tpl
+}
+
+func buildClientRuleDTOs() []Model.ClientRuleDTO {
+	rules := Config.GetDevSpec()
+	dtos := make([]Model.ClientRuleDTO, 0, len(rules))
+	for _, r := range rules {
+		dtos = append(dtos, Model.ClientRuleDTO{
+			UUIDs:    r.UUIDs,
+			Throttle: r.Throttle,
+			Notice:   r.Notice,
+		})
+	}
+	return dtos
 }
 
 func mapKeys(set map[uint]bool) []uint {

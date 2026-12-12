@@ -1,0 +1,19 @@
+[Unit]
+Description=OBPkg Backend Service
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=obpkg
+Group=obpkg
+WorkingDirectory=/opt/obpkg
+ExecStart=/usr/local/bin/obpkg -c /opt/obpkg/obpkg.json
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=obpkg
+
+[Install]
+WantedBy=multi-user.target

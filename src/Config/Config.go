@@ -13,12 +13,12 @@ type ApiConfig struct {
 	MySql               DatabaseConfig
 	JWT                 JWTConfig
 	SMTP                SMTPConfig
-	GeoIPDatabase       string `json:"geoip_database"`
 	Platform            PlatformConfig
 	FileService         FileServiceConfig `json:"file_service"`
 	DiscordAuditWebhook string            `json:"discord_audit_webhook"`
 	DiscordModWebhook   string            `json:"discord_mod_webhook"`
 	TemplateDir         string            `json:"template_dir"`
+	DevSpecFile         string            `json:"devspec_file"`
 	MobilePlatforms     []string          `json:"mobile_platforms"`
 }
 type GinConfig struct {

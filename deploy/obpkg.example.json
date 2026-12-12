@@ -45,6 +45,7 @@
     }
   },
   "template_dir": "./templates/description",
+  "devspec_file": "./devspec.json",
   "mobile_platforms": ["hmmsim", "hmmsimlegacy"],
   "discord_audit_webhook": "",
   "discord_mod_webhook": ""

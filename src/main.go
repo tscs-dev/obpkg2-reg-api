@@ -6,6 +6,10 @@ import (
 	"OBPkg/Utility"
 	"flag"
 	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"OBPkg/Model"
 
@@ -18,10 +22,14 @@ func main() {
 	cfgFile := flag.String("c", "./obpkg.json", "Config file used by the server")
 	flag.Parse()
 	Config.InitConfig(*cfgFile)
+	if err := Config.LoadDevSpec(Config.CurrentConfig.DevSpecFile); err != nil {
+		log.Printf("Warning: failed to load devspec: %v", err)
+	}
 	Utility.InitDescriptionTemplateCache(Config.CurrentConfig.TemplateDir)
 	gin.SetMode(hit.If(Config.CurrentConfig.Gin.Debug, gin.DebugMode, gin.ReleaseMode).(string))
 
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
 	router.SetTrustedProxies([]string{"127.0.0.1"})
 	corsConfig := cors.DefaultConfig()
 	if len(Config.CurrentConfig.Gin.AllowOrigin) == 0 ||
@@ -52,6 +60,20 @@ func main() {
 	}
 	// UserID 0 and Privilege -1 can signify a system event
 	Utility.LogAuditEvent("OBPkg Application Startup", startupDetails, 0, Model.Privilege(-1))
+
+	// SIGHUP handler for hot-reloading devspec config
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGHUP)
+	go func() {
+		for range sigCh {
+			log.Println("SIGHUP received, reloading devspec config...")
+			if err := Config.LoadDevSpec(Config.CurrentConfig.DevSpecFile); err != nil {
+				log.Printf("Failed to reload devspec: %v", err)
+			} else {
+				log.Println("DevSpec config reloaded successfully")
+			}
+		}
+	}()
 
 	var err error
 	if Config.CurrentConfig.Gin.TLS {
