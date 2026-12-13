@@ -4,14 +4,14 @@ package Model
 
 type CatalogResponse struct {
 	ProtocolVersion string            `json:"protocolVersion"`
-	ClientRules     []ClientRuleDTO   `json:"clientRules"`
+	ClientRules     []ClientRuleDTO   `json:"clientRules,omitempty"`
 	Uploaders       []CatalogUploader `json:"uploaders"`
 	Packages        []CatalogPackage  `json:"packages"`
 }
 
 type ClientRuleDTO struct {
 	UUIDs    []string `json:"uuids"`
-	Throttle int      `json:"throttle"`
+	Throttle int      `json:"throttle,omitempty"`
 	Notice   string   `json:"notice,omitempty"`
 }
 

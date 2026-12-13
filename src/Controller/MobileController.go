@@ -34,9 +34,14 @@ func MobileCatalog(c *gin.Context) error {
 		return respondCatalogJSON(c, emptyResponse)
 	}
 
-	// Q1: all validated files for target platforms
+	// Q1: files for target platforms (preview users also see pending-validation files)
 	var files []Model.File
-	db.Where("platform IN (?) AND validated = ?", platformIDs, true).Find(&files)
+	if Config.CanPreviewPending(c.GetHeader("X-BCS-UUID")) {
+		db.Where("platform IN (?) AND (validated = ? OR (validated = ? AND reject_reason = ?))",
+			platformIDs, true, false, "").Find(&files)
+	} else {
+		db.Where("platform IN (?) AND validated = ?", platformIDs, true).Find(&files)
+	}
 
 	if len(files) == 0 {
 		return respondCatalogJSON(c, emptyResponse)
@@ -154,8 +159,13 @@ func MobilePackageDetail(c *gin.Context) error {
 
 	var files []Model.File
 	if len(platformIDs) > 0 {
-		db.Where("package_id = ? AND validated = ? AND platform IN (?)",
-			pkg.ID, true, platformIDs).Find(&files)
+		if Config.CanPreviewPending(c.GetHeader("X-BCS-UUID")) {
+			db.Where("package_id = ? AND platform IN (?) AND (validated = ? OR (validated = ? AND reject_reason = ?))",
+				pkg.ID, platformIDs, true, false, "").Find(&files)
+		} else {
+			db.Where("package_id = ? AND validated = ? AND platform IN (?)",
+				pkg.ID, true, platformIDs).Find(&files)
+		}
 	}
 
 	fileDetails := make([]Model.FileDetail, 0, len(files))
@@ -327,8 +337,11 @@ func mobileComputeFetchURL(f *Model.File) string {
 
 func buildClientRuleDTOs() []Model.ClientRuleDTO {
 	rules := Config.GetDevSpec()
-	dtos := make([]Model.ClientRuleDTO, 0, len(rules))
+	var dtos []Model.ClientRuleDTO
 	for _, r := range rules {
+		if r.Throttle == 0 && r.Notice == "" {
+			continue
+		}
 		dtos = append(dtos, Model.ClientRuleDTO{
 			UUIDs:    r.UUIDs,
 			Throttle: r.Throttle,
