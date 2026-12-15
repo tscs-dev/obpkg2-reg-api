@@ -1,0 +1,115 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>HSRoutes 文件处理结果通知 / File Review Notification</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans SC', sans-serif" />
+      <mj-text font-size="15px" line-height="1.7" color="#333333" />
+      <mj-table font-size="14px" />
+    </mj-attributes>
+    <mj-style>
+      a { color: #2b579a; }
+      .detail-table { width: 100%; border-collapse: collapse; }
+      .detail-table th { text-align: left; background-color: #f5f7fa; padding: 10px 14px; border-bottom: 1px solid #e8e8e8; color: #555555; font-weight: 600; white-space: nowrap; width: 30%; }
+      .detail-table td { padding: 10px 14px; border-bottom: 1px solid #e8e8e8; color: #333333; }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#f4f4f7">
+    <mj-section padding="20px 0 0 0"></mj-section>
+
+    <!-- Brand Header -->
+    <mj-section background-color="#24756d" padding="24px 30px">
+    </mj-section>
+
+    <!-- Chinese Section -->
+    <mj-section background-color="#ffffff" padding="30px 30px 0 30px">
+      <mj-column>
+        <mj-text font-size="18px" font-weight="bold" padding-bottom="16px">{{subject}}</mj-text>
+        <mj-text>您好：</mj-text>
+        <mj-text>此邮件旨在提示您，关于作品项目 <b>{{pkgName}}</b>，其关联文件的状态已有变动，详情如下：</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="8px 30px">
+      <mj-column>
+        <mj-table css-class="detail-table">
+          <tr>
+            <th>状态</th>
+            <td>{{result}}</td>
+          </tr>
+          <tr>
+            <th>文件 ID</th>
+            <td>#{{fileID}}</td>
+          </tr>
+          <tr>
+            <th>所属作品</th>
+            <td><a href="https://reg.bvecs.zbx1425.cn/#/package/edit/{{pkgID}}">{{pkgName}}</a></td>
+          </tr>
+          <tr>
+            <th>原因</th>
+            <td>{{reason}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="0 30px 30px 30px">
+      <mj-column>
+        <mj-text>感谢您的耐心等待。专此，敬颂<br />时祺</mj-text>
+        <mj-text font-weight="bold">HSRoutes 邮件系统</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <!-- Divider -->
+    <mj-section background-color="#ffffff" padding="0 30px">
+      <mj-column>
+        <mj-divider border-color="#e0e0e0" border-width="1px" />
+      </mj-column>
+    </mj-section>
+
+    <!-- English Section -->
+    <mj-section background-color="#ffffff" padding="30px 30px 0 30px">
+      <mj-column>
+        <mj-text font-size="18px" font-weight="bold" padding-bottom="16px">HSRoutes File Review Notification</mj-text>
+        <mj-text>Dear User,</mj-text>
+        <mj-text>This message is to notify you that the status of a file associated with the project <b>{{pkgName}}</b> has been updated. Details are as follows:</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="8px 30px">
+      <mj-column>
+        <mj-table css-class="detail-table">
+          <tr>
+            <th>Status</th>
+            <td>{{resultEn}}</td>
+          </tr>
+          <tr>
+            <th>File ID</th>
+            <td>#{{fileID}}</td>
+          </tr>
+          <tr>
+            <th>Project</th>
+            <td><a href="https://reg.bvecs.zbx1425.cn/#/package/edit/{{pkgID}}">{{pkgName}}</a></td>
+          </tr>
+          <tr>
+            <th>Reason</th>
+            <td>{{reason}}</td>
+          </tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="0 30px 30px 30px">
+      <mj-column>
+        <mj-text>Thank you for your patience.</mj-text>
+        <mj-text line-height="1.5">Yours faithfully,</mj-text>
+        <mj-text font-weight="bold">HSRoutes Mailing System</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <!-- Footer -->
+    <mj-section background-color="#f4f4f7" padding="20px 30px">
+      <mj-column>
+        <mj-text font-size="12px" color="#999999">本邮件由系统自动发出，请勿直接回复。<br />This is an automated message. Please do not reply directly.</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="0 0 20px 0"></mj-section>
+  </mj-body>
+</mjml>

@@ -26,6 +26,7 @@ func main() {
 		log.Printf("Warning: failed to load devspec: %v", err)
 	}
 	Utility.InitDescriptionTemplateCache(Config.CurrentConfig.TemplateDir)
+	Utility.InitEmailTemplateCache(Config.CurrentConfig.EmailTemplateDir)
 	gin.SetMode(hit.If(Config.CurrentConfig.Gin.Debug, gin.DebugMode, gin.ReleaseMode).(string))
 
 	router := gin.New()
@@ -61,17 +62,20 @@ func main() {
 	// UserID 0 and Privilege -1 can signify a system event
 	Utility.LogAuditEvent("OBPkg Application Startup", startupDetails, 0, Model.Privilege(-1))
 
-	// SIGHUP handler for hot-reloading devspec config
+	// SIGHUP handler for hot-reloading all configs and templates
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGHUP)
 	go func() {
 		for range sigCh {
-			log.Println("SIGHUP received, reloading devspec config...")
+			log.Println("SIGHUP received, reloading all configs and templates...")
 			if err := Config.LoadDevSpec(Config.CurrentConfig.DevSpecFile); err != nil {
 				log.Printf("Failed to reload devspec: %v", err)
 			} else {
 				log.Println("DevSpec config reloaded successfully")
 			}
+			Utility.DescTplCache.Reload()
+			Utility.EmailTplCache.Reload()
+			log.Println("All configs and templates reloaded")
 		}
 	}()
 

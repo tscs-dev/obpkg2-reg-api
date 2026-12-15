@@ -10,6 +10,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/jinzhu/gorm v1.9.16
 	github.com/lithammer/shortuuid v2.0.3+incompatible
+	github.com/preslavrachev/gomjml v0.16.0
 	github.com/ymzuiku/hit v0.0.0-20190525155149-18097f1d08f4
 	golang.org/x/crypto v0.58.0
 )

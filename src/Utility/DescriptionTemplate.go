@@ -1,11 +1,11 @@
 package Utility
 
 import (
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 )
 
 // DescTplCache is the global description template cache, initialized at startup.
@@ -14,21 +14,17 @@ var DescTplCache *TemplateCache
 type TemplateCache struct {
 	dir     string
 	mu      sync.RWMutex
-	entries map[string]*templateEntry
+	entries map[string]string
 }
 
-type templateEntry struct {
-	content string
-	mtime   time.Time
-}
-
-// InitDescriptionTemplateCache creates the global template cache.
+// InitDescriptionTemplateCache creates the global template cache and loads all files.
 // If dir is empty, LoadTemplate always returns "".
 func InitDescriptionTemplateCache(dir string) {
 	DescTplCache = &TemplateCache{
 		dir:     dir,
-		entries: make(map[string]*templateEntry),
+		entries: make(map[string]string),
 	}
+	DescTplCache.readAll()
 }
 
 // LoadTemplate loads a template with language fallback.
@@ -37,8 +33,10 @@ func (tc *TemplateCache) LoadTemplate(baseName, lang string) string {
 	if tc == nil || tc.dir == "" {
 		return ""
 	}
+	tc.mu.RLock()
+	defer tc.mu.RUnlock()
 	for _, filename := range buildFallbackChain(baseName, lang) {
-		if content := tc.loadFile(filename); content != "" {
+		if content, ok := tc.entries[filename]; ok {
 			return content
 		}
 	}
@@ -57,31 +55,38 @@ func buildFallbackChain(baseName, lang string) []string {
 	return chain
 }
 
-func (tc *TemplateCache) loadFile(filename string) string {
-	fullPath := filepath.Join(tc.dir, filename)
-
-	info, err := os.Stat(fullPath)
+func (tc *TemplateCache) readAll() {
+	if tc.dir == "" {
+		return
+	}
+	entries, err := os.ReadDir(tc.dir)
 	if err != nil {
-		return ""
+		log.Printf("DescriptionTemplate: failed to read dir %s: %v", tc.dir, err)
+		return
 	}
-	mtime := info.ModTime()
-
-	tc.mu.RLock()
-	entry, exists := tc.entries[filename]
-	tc.mu.RUnlock()
-
-	if exists && entry.mtime.Equal(mtime) {
-		return entry.content
-	}
-
-	data, err := os.ReadFile(fullPath)
-	if err != nil {
-		return ""
-	}
-
-	content := string(data)
 	tc.mu.Lock()
-	tc.entries[filename] = &templateEntry{content: content, mtime: mtime}
+	defer tc.mu.Unlock()
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(tc.dir, entry.Name()))
+		if err != nil {
+			log.Printf("DescriptionTemplate: failed to read %s: %v", entry.Name(), err)
+			continue
+		}
+		tc.entries[entry.Name()] = string(data)
+	}
+}
+
+// Reload clears the cache and re-reads all files from disk.
+func (tc *TemplateCache) Reload() {
+	if tc == nil {
+		return
+	}
+	tc.mu.Lock()
+	tc.entries = make(map[string]string)
 	tc.mu.Unlock()
-	return content
+	tc.readAll()
+	log.Println("DescriptionTemplate cache reloaded")
 }

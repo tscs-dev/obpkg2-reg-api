@@ -6,39 +6,46 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"github.com/ymzuiku/hit"
 	"net/smtp"
 	"strings"
 )
 
 func EmailSendConfirmation(target string, token string, expiry string) error {
-	subject := "Hmmsim 线路库 账号激活验证信息"
-	linkA := "https://reg.bvecs.zbx1425.cn/#/user/activate/" + token
-	body := fmt.Sprintf(
-		"<h2>多谢您使用 Hmmsim 线路库!</h2>"+
-			"<p>%s :</p>"+
-			"<p>请用以下链接激活您的账号:<br/>"+
-			"<a href=\"%s\">%s</a></p>"+
-			"<p>请注意此链接仅在 %s 前有效。</p>"+
-			"<p>顺颂时祺</p>", target, linkA, linkA, expiry)
+	subject := "HSRoutes 账户激活验证 / Account Activation"
+	body := EmailTplCache.Render("confirmation", map[string]string{
+		"{{token}}":  token,
+		"{{expiry}}": expiry,
+	})
+	if body == "" {
+		return fmt.Errorf("email template 'confirmation' not found or empty")
+	}
 	return send(target, subject, body)
 }
 
 func EmailSendFileUpdate(target string, validated bool, fileID uint, pkgID uint, pkgName string, reason string) error {
-	result := hit.If(validated, "通过", "退回").(string)
-	subject := "Hmmsim 线路库 文件" + result + "通知"
-	body := fmt.Sprintf(
-		"<h2>%s</h2>"+
-			"<p>您好：<br>非常抱歉让您久等了。管理员已验证处理您的以下封包：</p>"+
-			"<p>%s: <a href='https://reg.bvecs.zbx1425.cn/#/package/edit/%d'>https://reg.bvecs.zbx1425.cn/#/package/edit/%d</a></p>"+
-			"<p>"+
-			"处理结果: %s<br>"+
-			"文件编号: #%d<br>"+
-			"所属封包: %s<br>"+
-			"原因: %s"+
-			"</p>"+
-			"<p>如有任何问询事项，请与管理人员联系。本邮件自动发送，请勿原地址回信。</p>"+
-			"<p>顺颂时祺</p>", subject, pkgName, pkgID, pkgID, result, fileID, pkgName, reason)
+	result := "退回"
+	resultEn := "Rejected"
+	if validated {
+		result = "通过"
+		resultEn = "Approved"
+	}
+	if reason == "" {
+		reason = "N/A"
+	}
+
+	subject := fmt.Sprintf("HSRoutes 作品文件%s / File %s", result, resultEn)
+	body := EmailTplCache.Render("file_update", map[string]string{
+		"{{subject}}":  subject,
+		"{{result}}":   result,
+		"{{resultEn}}": resultEn,
+		"{{fileID}}":   fmt.Sprintf("%d", fileID),
+		"{{pkgID}}":    fmt.Sprintf("%d", pkgID),
+		"{{pkgName}}":  pkgName,
+		"{{reason}}":   reason,
+	})
+	if body == "" {
+		return fmt.Errorf("email template 'file_update' not found or empty")
+	}
 	return send(target, subject, body)
 }
 

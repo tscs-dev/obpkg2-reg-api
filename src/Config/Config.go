@@ -18,6 +18,7 @@ type ApiConfig struct {
 	DiscordAuditWebhook string            `json:"discord_audit_webhook"`
 	DiscordModWebhook   string            `json:"discord_mod_webhook"`
 	TemplateDir         string            `json:"template_dir"`
+	EmailTemplateDir    string            `json:"email_template_dir"`
 	DevSpecFile         string            `json:"devspec_file"`
 	MobilePlatforms     []string          `json:"mobile_platforms"`
 }
