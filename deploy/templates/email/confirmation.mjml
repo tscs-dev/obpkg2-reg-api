@@ -4,72 +4,79 @@
     <mj-preview>请激活您的 HSRoutes 账户 / Please activate your HSRoutes account</mj-preview>
     <mj-attributes>
       <mj-all font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans SC', sans-serif" />
-      <mj-text font-size="15px" line-height="1.7" color="#333333" />
-      <mj-button font-size="15px" border-radius="4px" />
+      <mj-text font-size="15px" line-height="1.7" color="#333333" padding="8px 0" />
+      <mj-button font-size="15px" border-radius="4px" padding="10px 0" />
+      <mj-divider padding="10px 0" />
     </mj-attributes>
     <mj-style>
       a { color: #2b579a; }
+      @media only screen and (max-width: 599px) {
+        .mobile-px > table > tbody > tr > td {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+        }
+      }
     </mj-style>
   </mj-head>
   <mj-body background-color="#f4f4f7">
     <mj-section padding="20px 0 0 0"></mj-section>
 
     <!-- Brand Header -->
-    <mj-section background-color="#24756d" padding="24px 30px">
+    <mj-section background-color="#24756d" padding="24px 36px" css-class="mobile-px">
     </mj-section>
 
     <!-- Chinese Section -->
-    <mj-section background-color="#ffffff" padding="30px 30px 0 30px">
+    <mj-section background-color="#ffffff" padding="30px 36px 0 36px" css-class="mobile-px">
       <mj-column>
         <mj-text font-size="18px" font-weight="bold" padding-bottom="16px">HSRoutes 账户激活验证</mj-text>
         <mj-text>您好：</mj-text>
         <mj-text>感谢注册 HSRoutes 内容注册系统账户。请点击以下按钮完成账户激活：</mj-text>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#ffffff" padding="8px 30px">
+    <mj-section background-color="#ffffff" padding="8px 36px" css-class="mobile-px">
       <mj-column>
         <mj-button background-color="#2b579a" color="#ffffff" href="https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}" align="center">激活账户</mj-button>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#ffffff" padding="0 30px 30px 30px">
+    <mj-section background-color="#ffffff" padding="0 36px 30px 36px" css-class="mobile-px">
       <mj-column>
-        <mj-text font-size="13px" color="#666666">若按钮无法正常跳转，请将以下链接复制至浏览器地址栏打开：<br />https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}</mj-text>
+        <mj-text font-size="13px" color="#666666">若按钮无法正常跳转，请将以下链接复制至浏览器地址栏打开：<br /><span style="word-break: break-all;">https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}</span></mj-text>
         <mj-text>请留意，此链接将于 <b>{{expiry}}</b> 失效。如您并未申请注册，敬请忽略本邮件。专此，敬颂<br />时祺</mj-text>
         <mj-text font-weight="bold">HSRoutes 邮件系统</mj-text>
       </mj-column>
     </mj-section>
 
     <!-- Divider -->
-    <mj-section background-color="#ffffff" padding="0 30px">
+    <mj-section background-color="#ffffff" padding="0 36px" css-class="mobile-px">
       <mj-column>
         <mj-divider border-color="#e0e0e0" border-width="1px" />
       </mj-column>
     </mj-section>
 
     <!-- English Section -->
-    <mj-section background-color="#ffffff" padding="30px 30px 0 30px">
+    <mj-section background-color="#ffffff" padding="30px 36px 0 36px" css-class="mobile-px">
       <mj-column>
         <mj-text font-size="18px" font-weight="bold" padding-bottom="16px">HSRoutes Account Activation</mj-text>
         <mj-text>Dear User,</mj-text>
         <mj-text>Thank you for registering with the HSRoutes Content Registry. Please click the button below to activate your account:</mj-text>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#ffffff" padding="8px 30px">
+    <mj-section background-color="#ffffff" padding="8px 36px" css-class="mobile-px">
       <mj-column>
         <mj-button background-color="#2b579a" color="#ffffff" href="https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}" align="center">Activate Account</mj-button>
       </mj-column>
     </mj-section>
-    <mj-section background-color="#ffffff" padding="0 30px 30px 30px">
+    <mj-section background-color="#ffffff" padding="0 36px 30px 36px" css-class="mobile-px">
       <mj-column>
-        <mj-text font-size="13px" color="#666666">If the button does not work, please copy and paste the following link into your browser:<br />https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}</mj-text>
+        <mj-text font-size="13px" color="#666666">If the button does not work, please copy and paste the following link into your browser:<br /><span style="word-break: break-all;">https://reg.bvecs.zbx1425.cn/#/user/activate/{{token}}</span></mj-text>
         <mj-text>Please note that this link will expire after <b>{{expiry}}</b>. If you did not request this registration, please disregard this email.</mj-text>
         <mj-text line-height="1.5">Yours faithfully,</mj-text>
-        <mj-text font-weight="bold">HSRoutes Mailing System</mj-text>
+        <mj-text font-weight="bold">HSRoutes Mail System</mj-text>
       </mj-column>
     </mj-section>
 
     <!-- Footer -->
-    <mj-section background-color="#f4f4f7" padding="20px 30px">
+    <mj-section background-color="#f4f4f7" padding="20px 36px" css-class="mobile-px">
       <mj-column>
         <mj-text font-size="12px" color="#999999">本邮件由系统自动发出，请勿直接回复。<br />This is an automated message. Please do not reply directly.</mj-text>
       </mj-column>

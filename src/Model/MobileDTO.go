@@ -51,6 +51,7 @@ type PackageDetailResponse struct {
 	AutoOpen            bool         `json:"autoOpen,omitempty"`
 	DisallowSwitchTrain bool         `json:"disallowSwitchTrain,omitempty"`
 	OriginEmail         string       `json:"originEmail,omitempty"`
+	OriginHomepage      string       `json:"originHomepage,omitempty"`
 	Files               []FileDetail `json:"files"`
 }
 

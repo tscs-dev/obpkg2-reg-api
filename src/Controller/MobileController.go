@@ -195,6 +195,9 @@ func MobilePackageDetail(c *gin.Context) error {
 	if pkg.Author != nil && pkg.Author.Email != "" {
 		resp.OriginEmail = pkg.Author.Email
 	}
+	if pkg.Author != nil && pkg.Author.Homepage != "" {
+		resp.OriginHomepage = pkg.Author.Homepage
+	}
 	c.JSON(200, resp)
 	return nil
 }
