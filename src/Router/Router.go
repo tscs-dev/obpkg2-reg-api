@@ -64,6 +64,6 @@ func SetRoutes(router *gin.Engine) {
 	{
 		v2Mobile.GET("/catalog", Utility.Wrapper(Controller.MobileCatalog))
 		v2Mobile.GET("/packages/:identifier", Utility.Wrapper(Controller.MobilePackageDetail))
-		v2Mobile.GET("/description", Utility.Wrapper(Controller.MobileDescription))
+		v2Mobile.GET("/uploaders/:email", Utility.Wrapper(Controller.MobileUploaderDetail))
 	}
 }

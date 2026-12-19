@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const mobileProtocolVersion = "2.1"
+const mobileProtocolVersion = "2.2"
 
 // MobileCatalog handles GET /v2/mobile/catalog
 func MobileCatalog(c *gin.Context) error {
@@ -186,11 +186,33 @@ func MobilePackageDetail(c *gin.Context) error {
 		fileDetails = append(fileDetails, fd)
 	}
 
+	// Build description HTML (merged from former /description endpoint)
+	lang := resolveLanguage(c)
+	notice := Utility.DescTplCache.LoadTemplate("notice", lang)
+	var descBuilder strings.Builder
+	descBuilder.WriteString(notice)
+
+	if pkg.Author != nil && (pkg.Author.Name.Local != "" || pkg.Author.Name.English != "") {
+		authorName := pkg.Author.Name.Local
+		if authorName == "" {
+			authorName = pkg.Author.Name.English
+		}
+		repost := Utility.DescTplCache.LoadTemplate("repost", lang)
+		repost = strings.ReplaceAll(repost, "{{author}}", authorName)
+		descBuilder.WriteString(repost)
+	}
+
+	descBuilder.WriteString(pkg.Description)
+	if strings.HasPrefix(notice, "<html") {
+		descBuilder.WriteString("\n</body></html>")
+	}
+
 	resp := Model.PackageDetailResponse{
-		Identifier: pkg.Identifier,
-		Homepage:   pkg.Homepage,
-		AutoOpen:   pkg.ForcePopup,
-		Files:      fileDetails,
+		Identifier:  pkg.Identifier,
+		Homepage:    pkg.Homepage,
+		AutoOpen:    pkg.ForcePopup,
+		Description: descBuilder.String(),
+		Files:       fileDetails,
 	}
 	if pkg.Author != nil && pkg.Author.Email != "" {
 		resp.OriginEmail = pkg.Author.Email
@@ -202,71 +224,19 @@ func MobilePackageDetail(c *gin.Context) error {
 	return nil
 }
 
-// MobileDescription handles GET /v2/mobile/description
-func MobileDescription(c *gin.Context) error {
-	lang := resolveLanguage(c)
-
-	if identifier := c.Query("pack"); identifier != "" {
-		return mobileDescriptionPack(c, identifier, lang)
-	}
-	if email := c.Query("uploader"); email != "" {
-		return mobileDescriptionUploader(c, email)
-	}
-	return Utility.ERR_BAD_PARAMETER
-}
-
-func mobileDescriptionPack(c *gin.Context, identifier, lang string) error {
+// MobileUploaderDetail handles GET /v2/mobile/uploaders/:email
+func MobileUploaderDetail(c *gin.Context) error {
 	db := Database.GetDB()
-
-	var pkg Model.Package
-	if db.Where("identifier = ?", identifier).First(&pkg).RecordNotFound() {
-		return Utility.ERR_DATA_NOT_FOUND
-	}
-
-	var html strings.Builder
-
-	// Notice template (includes <html><head> with CSS/JS)
-	html.WriteString(Utility.DescTplCache.LoadTemplate("notice", lang))
-
-	// Hmmsim Legacy import notice (if the package has validated HL files)
-	hlPlatformID, hlConfigured := Config.CurrentConfig.Platform.DatabaseMap["hmmsimlegacy"]
-	if hlConfigured {
-		var hlCount int
-		db.Model(&Model.File{}).Where("package_id = ? AND platform = ? AND validated = ?",
-			pkg.ID, hlPlatformID, true).Count(&hlCount)
-		if hlCount > 0 {
-			html.WriteString(Utility.DescTplCache.LoadTemplate("notice_hmmsimlegacy", lang))
-		}
-	}
-
-	// Repost notice (if the package has an original author with a name)
-	if pkg.Author != nil && (pkg.Author.Name.Local != "" || pkg.Author.Name.English != "") {
-		authorName := pkg.Author.Name.Local
-		if authorName == "" {
-			authorName = pkg.Author.Name.English
-		}
-		repost := Utility.DescTplCache.LoadTemplate("repost", lang)
-		repost = strings.ReplaceAll(repost, "{{author}}", authorName)
-		html.WriteString(repost)
-	}
-
-	// DB description + closing tags
-	html.WriteString(pkg.Description)
-	html.WriteString("\n</body></html>")
-
-	c.Data(200, "text/html; charset=utf-8", []byte(html.String()))
-	return nil
-}
-
-func mobileDescriptionUploader(c *gin.Context, email string) error {
-	db := Database.GetDB()
+	email := c.Param("email")
 
 	var uploader Model.Uploader
 	if db.Where("email = ?", email).First(&uploader).RecordNotFound() {
 		return Utility.ERR_DATA_NOT_FOUND
 	}
 
-	c.Data(200, "text/html; charset=utf-8", []byte(uploader.Description))
+	c.JSON(200, Model.UploaderDetailResponse{
+		Description: uploader.Description,
+	})
 	return nil
 }
 

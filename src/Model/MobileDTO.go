@@ -52,7 +52,14 @@ type PackageDetailResponse struct {
 	DisallowSwitchTrain bool         `json:"disallowSwitchTrain,omitempty"`
 	OriginEmail         string       `json:"originEmail,omitempty"`
 	OriginHomepage      string       `json:"originHomepage,omitempty"`
+	Description         string       `json:"description"`
 	Files               []FileDetail `json:"files"`
+}
+
+// --- Uploader detail response (GET /v2/mobile/uploaders/:email) ---
+
+type UploaderDetailResponse struct {
+	Description string `json:"description"`
 }
 
 type FileDetail struct {
