@@ -203,7 +203,8 @@ func MobilePackageDetail(c *gin.Context) error {
 	}
 
 	descBuilder.WriteString(pkg.Description)
-	if strings.HasPrefix(notice, "<html") {
+	// Note: This is thus a non-standard impl, make sure you use uppercase doctype
+	if strings.HasPrefix(notice, "<html") || strings.HasPrefix(notice, "<!DOCTYPE") {
 		descBuilder.WriteString("\n</body></html>")
 	}
 
